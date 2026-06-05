@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Análise Previdenciária — André Beschizza Advogados</title>
+
+<!-- ============================================================
+     CONFIGURAÇÃO  ▸  EDITE APENAS ESTAS 3 LINHAS NO <script> ABAIXO
+     1. CONFIG.SCRIPT_URL  = URL do seu Apps Script (veja Codigo.gs)
+     2. CONFIG.WHATSAPP    = seu número com DDI/DDD, só números
+     3. CONFIG.LOGO        = (opcional) trocar a logo
+     ============================================================ -->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --navy:#0A1A2F;
+    --navy-2:#102B49;
+    --navy-3:#16395f;
+    --gold:#C9A24B;
+    --gold-soft:#E3C77E;
+    --gold-deep:#A9842F;
+    --cream:#F5F0E6;
+    --cream-2:#FBF8F1;
+    --ink:#1c2733;
+    --muted:#6d7884;
+    --line:#e4dccb;
+    --ok:#1f7a4d;
+    --shadow:0 24px 60px -28px rgba(10,26,47,.55);
+    --shadow-sm:0 8px 24px -14px rgba(10,26,47,.35);
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Outfit',sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #14304f 0%, transparent 60%),
+      linear-gradient(160deg, var(--navy) 0%, #07131f 100%);
+    background-attachment:fixed;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:18px 14px 48px;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* faixa de aviso */
+  .alert{
+    width:100%;max-width:560px;
+    background:linear-gradient(90deg,var(--gold-deep),var(--gold));
+    color:#241a05;
+    font-size:.72rem;font-weight:700;letter-spacing:.04em;
+    text-align:center;text-transform:uppercase;
+    padding:9px 14px;border-radius:10px;
+    margin-bottom:18px;line-height:1.45;
+  }
+
+  .shell{width:100%;max-width:560px}
+
+  /* topo */
+  .brand{display:flex;flex-direction:column;align-items:center;gap:14px;margin-bottom:18px}
+  .brand img{max-width:230px;width:62%;filter:drop-shadow(0 8px 20px rgba(0,0,0,.4))}
+  .brand .kicker{
+    color:var(--gold-soft);font-size:.74rem;letter-spacing:.32em;
+    text-transform:uppercase;font-weight:600
+  }
+
+  /* cartão */
+  .card{
+    background:var(--cream-2);
+    border-radius:22px;
+    box-shadow:var(--shadow);
+    border:1px solid rgba(201,162,75,.25);
+    overflow:hidden;
+    position:relative;
+  }
+  .card::before{
+    content:"";position:absolute;inset:0 0 auto 0;height:5px;
+    background:linear-gradient(90deg,var(--gold-deep),var(--gold-soft),var(--gold-deep));
+  }
+
+  .progress-wrap{padding:22px 26px 4px}
+  .progress-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .step-label{font-size:.78rem;font-weight:600;color:var(--gold-deep);letter-spacing:.05em;text-transform:uppercase}
+  .bar{height:7px;background:#ece4d3;border-radius:99px;overflow:hidden}
+  .bar > i{
+    display:block;height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(90deg,var(--gold-deep),var(--gold));
+    transition:width .45s cubic-bezier(.4,0,.2,1)
+  }
+
+  .pane{padding:14px 26px 30px;display:none;animation:rise .45s ease both}
+  .pane.active{display:block}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+  h1,h2{font-family:'Fraunces',serif;font-weight:600;color:var(--navy);line-height:1.12;letter-spacing:-.01em}
+  h1{font-size:1.7rem;margin-bottom:8px}
+  h2{font-size:1.42rem;margin-bottom:6px}
+  .sub{color:var(--muted);font-size:.97rem;margin-bottom:20px;line-height:1.5}
+
+  /* opções selecionáveis */
+  .opt{
+    display:flex;align-items:center;gap:14px;
+    border:1.5px solid var(--line);border-radius:14px;
+    padding:15px 16px;margin-bottom:11px;cursor:pointer;
+    background:#fff;transition:.2s;font-size:1rem;font-weight:500;color:var(--ink)
+  }
+  .opt .emoji{font-size:1.4rem;width:30px;text-align:center;flex:none}
+  .opt:hover{border-color:var(--gold)}
+  .opt.sel{
+    border-color:var(--gold);background:linear-gradient(0deg,#fff,#fdf8ec);
+    box-shadow:0 0 0 3px rgba(201,162,75,.18)
+  }
+  .opt .tick{margin-left:auto;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;transition:.2s}
+  .opt.sel .tick{background:var(--gold);border-color:var(--gold)}
+  .opt .tick svg{width:12px;height:12px;opacity:0;transition:.2s}
+  .opt.sel .tick svg{opacity:1}
+
+  /* campos */
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:.85rem;font-weight:600;color:var(--navy-2);margin-bottom:7px}
+  .field input,.field select{
+    width:100%;padding:14px 15px;border:1.5px solid var(--line);
+    border-radius:12px;font-family:inherit;font-size:1rem;color:var(--ink);
+    background:#fff;transition:.2s
+  }
+  .field input:focus,.field select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,162,75,.18)}
+  .field .hint{font-size:.78rem;color:var(--muted);margin-top:5px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:430px){.row2{grid-template-columns:1fr}}
+
+  /* upload */
+  .doc{
+    border:1.5px dashed var(--line);border-radius:14px;padding:16px;
+    margin-bottom:12px;background:#fff;transition:.2s
+  }
+  .doc.has{border-style:solid;border-color:var(--gold);background:#fdf8ec}
+  .doc .dt{font-weight:600;color:var(--navy);font-size:.95rem;margin-bottom:2px}
+  .doc .dd{font-size:.8rem;color:var(--muted);margin-bottom:10px}
+  .doc input[type=file]{display:none}
+  .upbtn{
+    display:inline-flex;align-items:center;gap:8px;cursor:pointer;
+    background:var(--navy);color:#fff;border:none;border-radius:10px;
+    padding:11px 16px;font-family:inherit;font-size:.9rem;font-weight:600
+  }
+  .filelist{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+  .fileitem{display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--navy-2);background:#f3ecdc;border-radius:8px;padding:7px 10px}
+  .fileitem b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fileitem .rm{margin-left:auto;cursor:pointer;color:#b03a3a;font-weight:700;flex:none;font-size:1rem;line-height:1}
+
+  /* consent */
+  .consent{display:flex;gap:12px;align-items:flex-start;background:#f3ecdc;border-radius:12px;padding:14px;font-size:.85rem;color:var(--navy-2);line-height:1.5;cursor:pointer}
+  .consent input{margin-top:3px;width:18px;height:18px;flex:none;accent-color:var(--gold-deep)}
+
+  .review{background:#f3ecdc;border-radius:12px;padding:16px 18px;margin-bottom:18px;font-size:.92rem}
+  .review .li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #e3d9c2}
+  .review .li:last-child{border-bottom:none}
+  .review .li span{color:var(--muted)}
+  .review .li b{color:var(--navy);text-align:right;font-weight:600;max-width:60%}
+
+  /* botões nav */
+  .nav{display:flex;gap:12px;margin-top:24px}
+  button.btn{
+    flex:1;border:none;border-radius:13px;padding:16px;cursor:pointer;
+    font-family:inherit;font-weight:700;font-size:1rem;transition:.2s
+  }
+  .btn-primary{background:linear-gradient(90deg,var(--gold-deep),var(--gold));color:#241a05;box-shadow:0 12px 26px -12px rgba(201,162,75,.7)}
+  .btn-primary:hover{transform:translateY(-2px)}
+  .btn-primary:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .btn-ghost{flex:none;background:transparent;color:var(--navy-2);border:1.5px solid var(--line);padding:16px 20px}
+  .btn-ghost:hover{border-color:var(--navy-2)}
+
+  .err{color:#b03a3a;font-size:.85rem;margin-top:10px;font-weight:600;display:none}
+  .err.show{display:block}
+
+  /* telas finais */
+  .final{text-align:center;padding:34px 26px 36px}
+  .final .ring{
+    width:84px;height:84px;border-radius:50%;margin:0 auto 22px;
+    display:grid;place-items:center;
+    background:radial-gradient(circle,#fdf8ec,#f3e6c8);
+    border:2px solid var(--gold)
+  }
+  .final .ring svg{width:40px;height:40px}
+  .final h2{font-size:1.6rem;margin-bottom:12px}
+  .final p{color:var(--muted);font-size:1rem;line-height:1.6;margin-bottom:8px}
+  .final .hl{color:var(--navy);font-weight:600}
+  .wa{
+    display:inline-flex;align-items:center;justify-content:center;gap:10px;
+    margin-top:24px;width:100%;text-decoration:none;
+    background:linear-gradient(90deg,var(--gold-deep),var(--gold));color:#241a05;
+    font-weight:700;font-size:1.05rem;padding:17px;border-radius:14px;
+    box-shadow:0 14px 30px -12px rgba(201,162,75,.75);transition:.2s
+  }
+  .wa:hover{transform:translateY(-2px)}
+  .wa svg{width:22px;height:22px}
+
+  .reject .ring{background:radial-gradient(circle,#fbeaea,#f6d6d6);border-color:#d99}
+  .reject h2{color:#8a2b2b}
+
+  /* loader */
+  .loader{text-align:center;padding:44px 26px}
+  .spin{width:54px;height:54px;border-radius:50%;border:4px solid #ece4d3;border-top-color:var(--gold);margin:0 auto 22px;animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .loader p{color:var(--muted);font-size:.95rem}
+  .loader h2{margin-bottom:8px}
+
+  .footnote{text-align:center;color:rgba(245,240,230,.55);font-size:.74rem;margin-top:22px;line-height:1.6}
+  .footnote b{color:var(--gold-soft)}
+</style>
+</head>
+<body>
+
+  <div class="alert">⚠️ O diagnóstico não é uma consulta — é uma análise prévia e gratuita do seu caso</div>
+
+  <div class="shell">
+    <div class="brand">
+      <img id="logo" src="https://analise-inss.vercel.app/Design-sem-nome-23-1024x391.png.webp" alt="André Beschizza Advogados">
+      <div class="kicker">Análise Previdenciária</div>
+    </div>
+
+    <div class="card" id="card">
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-top">
+          <span class="step-label" id="stepLabel">Etapa 1 de 6</span>
+        </div>
+        <div class="bar"><i id="barFill"></i></div>
+      </div>
+
+      <!-- ETAPA 1 — INTRO + ELIMINATÓRIA -->
+      <section class="pane active" data-step="0">
+        <h1>Vamos analisar seus direitos previdenciários</h1>
+        <p class="sub">Leva menos de 2 minutos. Antes de começar, uma pergunta rápida e importante:</p>
+        <h2 style="font-size:1.15rem;margin-bottom:14px">Você já tem um advogado cuidando do seu caso?</h2>
+        <div class="opt" data-radio="advogado" data-val="Não">
+          <span class="emoji">🙅</span> Não, ainda não tenho
+          <span class="tick"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="#241a05" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </div>
+        <div class="opt" data-radio="advogado" data-val="Sim">
+          <span class="emoji">⚖️</span> Sim, já tenho um advogado
+          <span class="tick"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="#241a05" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </div>
+        <div class="err" id="err0">Selecione uma opção para continuar.</div>
+        <div class="nav">
+          <button class="btn btn-primary" onclick="next()">Continuar</button>
+        </div>
+      </section>
+
+      <!-- ETAPA 2 — SITUAÇÃO -->
+      <section class="pane" data-step="1">
+        <h2>Qual é a sua situação?</h2>
+        <p class="sub">Selecione uma ou mais opções que se aplicam a você.</p>
+        <div id="situacoes"></div>
+        <div class="err" id="err1">Selecione pelo menos uma situação.</div>
+        <div class="nav">
+          <button class="btn btn-ghost" onclick="prev()">Voltar</button>
+          <button class="btn btn-primary" onclick="next()">Continuar</button>
+        </div>
+      </section>
+
+      <!-- ETAPA 3 — PERGUNTAS PREVIDENCIÁRIAS -->
+      <section class="pane" data-step="2">
+        <h2>Sobre suas contribuições</h2>
+        <p class="sub">Pode responder por estimativa, sem problema.</p>
+
+        <div class="field">
+          <label>Você já contribuiu para o INSS?</label>
+          <select id="contribui">
+            <option value="">Selecione...</option>
+            <option>Sim, como empregado (carteira assinada)</option>
+            <option>Sim, como autônomo / contribuinte individual</option>
+            <option>Sim, mas faz tempo que parei</option>
+            <option>Não sei dizer</option>
+            <option>Nunca contribuí</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Quanto tempo de contribuição você tem (aproximado)?</label>
+          <select id="tempo">
+            <option value="">Selecione...</option>
+            <option>Menos de 5 anos</option>
+            <option>5 a 10 anos</option>
+            <option>10 a 15 anos</option>
+            <option>15 a 20 anos</option>
+            <option>20 a 25 anos</option>
+            <option>25 a 30 anos</option>
+            <option>Mais de 30 anos</option>
+            <option>Não sei dizer</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Já trabalhou exposto a algo insalubre ou perigoso? (ruído, calor, químicos, etc.)</label>
+          <select id="especial">
+            <option value="">Selecione...</option>
+            <option>Sim</option>
+            <option>Não</option>
+            <option>Não tenho certeza</option>
+          </select>
+        </div>
+
+        <div class="err" id="err2">Responda todas as perguntas para continuar.</div>
+        <div class="nav">
+          <button class="btn btn-ghost" onclick="prev()">Voltar</button>
+          <button class="btn btn-primary" onclick="next()">Continuar</button>
+        </div>
+      </section>
+
+      <!-- ETAPA 4 — DADOS -->
+      <section class="pane" data-step="3">
+        <h2>Seus dados</h2>
+        <p class="sub">Precisamos disso para preparar sua análise e entrar em contato.</p>
+        <div class="field">
+          <label>Nome completo</label>
+          <input id="nome" type="text" placeholder="Seu nome">
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>Data de nascimento</label>
+            <input id="nascimento" type="date">
+          </div>
+          <div class="field">
+            <label>CPF</label>
+            <input id="cpf" type="text" inputmode="numeric" placeholder="000.000.000-00" maxlength="14">
+          </div>
+        </div>
+        <div class="field">
+          <label>WhatsApp (com DDD)</label>
+          <input id="whatsapp" type="tel" inputmode="numeric" placeholder="(00) 00000-0000" maxlength="15">
+        </div>
+        <div class="field">
+          <label>E-mail</label>
+          <input id="email" type="email" placeholder="voce@email.com">
+        </div>
+        <div class="field">
+          <label>Estado onde mora</label>
+          <select id="estado"></select>
+        </div>
+        <div class="err" id="err3">Preencha todos os campos corretamente.</div>
+        <div class="nav">
+          <button class="btn btn-ghost" onclick="prev()">Voltar</button>
+          <button class="btn btn-primary" onclick="next()">Continuar</button>
+        </div>
+      </section>
+
+      <!-- ETAPA 5 — DOCUMENTOS -->
+      <section class="pane" data-step="4">
+        <h2>Documentos</h2>
+        <p class="sub">Pode tirar foto com a câmera do celular mesmo — não precisa ser scanner. As imagens são reduzidas automaticamente para enviar rápido.</p>
+        <div id="docsWrap"></div>
+        <div class="err" id="err4">Envie pelo menos um documento para continuar.</div>
+        <div class="nav">
+          <button class="btn btn-ghost" onclick="prev()">Voltar</button>
+          <button class="btn btn-primary" onclick="next()">Continuar</button>
+        </div>
+      </section>
+
+      <!-- ETAPA 6 — CONFIRMAR -->
+      <section class="pane" data-step="5">
+        <h2>Confirmar envio</h2>
+        <p class="sub">Revise suas informações antes de enviar.</p>
+        <div class="review" id="review"></div>
+        <label class="consent">
+          <input type="checkbox" id="lgpd">
+          <span>Autorizo o uso dos meus dados e documentos sensíveis para a elaboração desta análise jurídica prévia e contato, em conformidade com a <b>LGPD</b>.</span>
+        </label>
+        <div class="err" id="err5">É necessário aceitar os termos para enviar.</div>
+        <div class="nav">
+          <button class="btn btn-ghost" onclick="prev()">Voltar</button>
+          <button class="btn btn-primary" id="submitBtn" onclick="enviar()">Enviar análise</button>
+        </div>
+      </section>
+
+      <!-- LOADER -->
+      <section class="pane" data-step="loader">
+        <div class="loader">
+          <div class="spin"></div>
+          <h2>Analisando seu caso...</h2>
+          <p>Estamos organizando suas informações e documentos. Só um instante.</p>
+        </div>
+      </section>
+
+      <!-- SUCESSO -->
+      <section class="pane" data-step="ok">
+        <div class="final">
+          <div class="ring">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="#A9842F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h2>Seu caso é muito interessante! 🎯</h2>
+          <p><span class="hl">Analisamos suas respostas e identificamos pontos importantes no seu caso.</span></p>
+          <p>Uma pessoa capacitada da nossa equipe irá entrar em contato com você <span class="hl">o mais breve possível</span> para te orientar com segurança sobre os próximos passos.</p>
+          <a class="wa" id="waBtn" href="#" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="#241a05"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.8 14.13c-.24.68-1.42 1.31-1.95 1.36-.5.05-1.13.07-1.83-.11-.42-.13-.96-.31-1.66-.61-2.92-1.26-4.82-4.2-4.97-4.4-.15-.2-1.19-1.58-1.19-3.02s.76-2.14 1.03-2.43c.27-.29.59-.36.79-.36.2 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2.01.89 2.16.07.15.12.32.02.51-.1.2-.15.32-.29.49-.15.17-.31.39-.44.52-.15.15-.3.31-.13.6.17.29.76 1.25 1.63 2.02 1.12.99 2.06 1.3 2.35 1.45.29.15.46.12.63-.07.17-.2.73-.85.92-1.14.2-.29.39-.24.66-.15.27.1 1.7.8 1.99.95.29.15.49.22.56.34.07.12.07.71-.17 1.39z"/></svg>
+            Falar com um especialista
+          </a>
+        </div>
+      </section>
+
+      <!-- REJEIÇÃO (tem advogado) -->
+      <section class="pane" data-step="reject">
+        <div class="final reject">
+          <div class="ring">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 9v4m0 4h.01M10.3 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.7 3.86a2 2 0 0 0-3.4 0z" stroke="#8a2b2b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h2>Não vamos conseguir te atender desta vez</h2>
+          <p>Por uma questão de <span class="hl">ética profissional</span>, não atuamos em casos que já estão sob responsabilidade de outro advogado — para evitar conflito e não atrapalhar o trabalho que já está em andamento.</p>
+          <p>O mais indicado é continuar com o profissional que já cuida do seu caso. Desejamos um excelente resultado para você!</p>
+        </div>
+      </section>
+
+    </div>
+
+    <p class="footnote">
+      <b>André Beschizza Advogados</b> · Especialistas em Direito Previdenciário<br>
+      Seus dados são tratados com sigilo, conforme a LGPD.
+    </p>
+  </div>
+
+<script>
+/* ============================================================
+   CONFIGURAÇÃO — EDITE AQUI
+   ============================================================ */
+const CONFIG = {
+  // URL do Apps Script (termina em /exec):
+  SCRIPT_URL: "https://script.google.com/macros/s/AKfycbzs0-aAKg3zU2xwHHLZ2C2dbZmgsCueFj0qz-f8klGGLeLwzquB-2RE_UArSgLqi6quAA/exec",
+  // WhatsApp do escritório (DDI 55 + DDD 77 + número):
+  WHATSAPP: "5577988016538",
+  // Mensagem que abre no WhatsApp:
+  WA_MSG: "Olá! Acabei de fazer a análise previdenciária no site e quero falar com um especialista."
+};
+
+/* ============================================================ */
+const SITUACOES = [
+  ["📋","Quero me aposentar e não sei se já tenho direito"],
+  ["❌","O INSS negou meu pedido de benefício"],
+  ["🏥","Estou doente ou com sequela e não consigo trabalhar"],
+  ["💼","Fui demitido e quero saber o que tenho a receber"],
+  ["💰","Trabalhei de carteira e acho que não recebi tudo"],
+  ["🧾","Tenho doença grave e pago IR na aposentadoria"],
+  ["⚠️","Tive um acidente de trabalho"],
+  ["🤝","Pessoa com deficiência ou idoso sem aposentadoria (BPC)"],
+  ["📱","Banco/empresa cobra algo que não é meu"]
+];
+const ESTADOS = ["Acre","Alagoas","Amapá","Amazonas","Bahia","Ceará","Distrito Federal","Espírito Santo","Goiás","Maranhão","Mato Grosso","Mato Grosso do Sul","Minas Gerais","Pará","Paraíba","Paraná","Pernambuco","Piauí","Rio de Janeiro","Rio Grande do Norte","Rio Grande do Sul","Rondônia","Roraima","Santa Catarina","São Paulo","Sergipe","Tocantins"];
+const DOCS = [
+  ["Documento com foto","RG, CNH ou CTPS (frente e verso)"],
+  ["CNIS / Carta de concessão","Extrato do INSS, carta de benefício ou negativa"],
+  ["Documentos médicos","Laudos, exames, atestados (se houver)"],
+  ["Outros documentos","Holerites, processos, qualquer coisa relevante"]
+];
+
+const state = { step:0, advogado:"", situacoes:[], docs:{} };
+const STEPS_TOTAL = 6;
+
+/* montar elementos dinâmicos */
+const sitWrap = document.getElementById('situacoes');
+SITUACOES.forEach(function(s,i){
+  const d=document.createElement('div');
+  d.className='opt'; d.dataset.sit=i;
+  d.innerHTML='<span class="emoji">'+s[0]+'</span>'+s[1]+
+    '<span class="tick"><svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="#241a05" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+  d.onclick=function(){
+    d.classList.toggle('sel');
+    const v=SITUACOES[i][1];
+    if(d.classList.contains('sel')) state.situacoes.push(v);
+    else state.situacoes=state.situacoes.filter(x=>x!==v);
+  };
+  sitWrap.appendChild(d);
+});
+
+const estSel=document.getElementById('estado');
+estSel.innerHTML='<option value="">Selecione...</option>'+ESTADOS.map(e=>'<option>'+e+'</option>').join('');
+
+const docsWrap=document.getElementById('docsWrap');
+DOCS.forEach(function(dc,i){
+  const box=document.createElement('div');
+  box.className='doc'; box.id='doc'+i;
+  box.innerHTML=
+    '<div class="dt">'+dc[0]+'</div><div class="dd">'+dc[1]+'</div>'+
+    '<label class="upbtn">'+
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L8 8m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'+
+      'Adicionar foto / arquivo'+
+      '<input type="file" accept="image/*,application/pdf" capture="environment" multiple data-doc="'+i+'">'+
+    '</label>'+
+    '<div class="filelist" id="fl'+i+'"></div>';
+  docsWrap.appendChild(box);
+  state.docs[i]=[];
+  box.querySelector('input').addEventListener('change',function(ev){handleFiles(ev,i,dc[0]);});
+});
+
+/* rádio eliminatória */
+document.querySelectorAll('[data-radio="advogado"]').forEach(function(el){
+  el.onclick=function(){
+    document.querySelectorAll('[data-radio="advogado"]').forEach(x=>x.classList.remove('sel'));
+    el.classList.add('sel');
+    state.advogado=el.dataset.val;
+  };
+});
+
+/* máscaras */
+const cpf=document.getElementById('cpf');
+cpf.addEventListener('input',function(){
+  let v=cpf.value.replace(/\D/g,'').slice(0,11);
+  v=v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');
+  cpf.value=v;
+});
+const wpp=document.getElementById('whatsapp');
+wpp.addEventListener('input',function(){
+  let v=wpp.value.replace(/\D/g,'').slice(0,11);
+  if(v.length>10) v=v.replace(/(\d{2})(\d{5})(\d{4})/,'($1) $2-$3');
+  else if(v.length>6) v=v.replace(/(\d{2})(\d{4})(\d{0,4})/,'($1) $2-$3');
+  else if(v.length>2) v=v.replace(/(\d{2})(\d{0,5})/,'($1) $2');
+  wpp.value=v;
+});
+
+/* upload + compressão */
+function handleFiles(ev,i,categoria){
+  const files=Array.from(ev.target.files||[]);
+  const fl=document.getElementById('fl'+i);
+  files.forEach(function(file){
+    const isImg=file.type.startsWith('image/');
+    const proc=isImg?comprimir(file):readRaw(file);
+    proc.then(function(obj){
+      obj.categoria=categoria;
+      state.docs[i].push(obj);
+      const row=document.createElement('div');
+      row.className='fileitem';
+      row.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="#102B49" stroke-width="2" stroke-linejoin="round"/><path d="M14 2v6h6" stroke="#102B49" stroke-width="2" stroke-linejoin="round"/></svg><b>'+file.name+'</b><span class="rm">✕</span>';
+      row.querySelector('.rm').onclick=function(){
+        const idx=state.docs[i].indexOf(obj);
+        if(idx>-1) state.docs[i].splice(idx,1);
+        row.remove();
+        if(!document.getElementById('doc'+i).querySelector('.fileitem')) document.getElementById('doc'+i).classList.remove('has');
+      };
+      fl.appendChild(row);
+      document.getElementById('doc'+i).classList.add('has');
+    });
+  });
+  ev.target.value='';
+}
+function readRaw(file){
+  return new Promise(function(res){
+    const r=new FileReader();
+    r.onload=function(){res({mime:file.type||'application/octet-stream',base64:r.result.split(',')[1]});};
+    r.readAsDataURL(file);
+  });
+}
+function comprimir(file){
+  return new Promise(function(res){
+    const r=new FileReader();
+    r.onload=function(){
+      const img=new Image();
+      img.onload=function(){
+        const max=1600;
+        let {width:w,height:h}=img;
+        if(w>max||h>max){ if(w>h){h=h*max/w;w=max;} else {w=w*max/h;h=max;} }
+        const c=document.createElement('canvas'); c.width=w; c.height=h;
+        c.getContext('2d').drawImage(img,0,0,w,h);
+        const data=c.toDataURL('image/jpeg',0.78);
+        res({mime:'image/jpeg',base64:data.split(',')[1]});
+      };
+      img.onerror=function(){ res({mime:file.type,base64:r.result.split(',')[1]}); };
+      img.src=r.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+/* navegação */
+function showPane(key){
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+  document.querySelector('.pane[data-step="'+key+'"]').classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function updateProgress(){
+  document.getElementById('progressWrap').style.display = (state.step<STEPS_TOTAL)?'block':'none';
+  document.getElementById('stepLabel').textContent='Etapa '+(state.step+1)+' de '+STEPS_TOTAL;
+  document.getElementById('barFill').style.width=((state.step+1)/STEPS_TOTAL*100)+'%';
+}
+function showErr(i,msg){
+  const e=document.getElementById('err'+i);
+  if(msg) e.textContent=msg;
+  e.classList.add('show');
+}
+function clearErr(i){document.getElementById('err'+i).classList.remove('show');}
+
+function validate(step){
+  clearErr(step);
+  if(step===0){ if(!state.advogado){showErr(0);return false;} return true; }
+  if(step===1){ if(state.situacoes.length===0){showErr(1);return false;} return true; }
+  if(step===2){
+    if(!val('contribui')||!val('tempo')||!val('especial')){showErr(2);return false;} return true;
+  }
+  if(step===3){
+    const okNome=val('nome').trim().length>=3;
+    const okNasc=!!val('nascimento');
+    const okCpf=val('cpf').replace(/\D/g,'').length===11;
+    const okWpp=val('whatsapp').replace(/\D/g,'').length>=10;
+    const okMail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email'));
+    const okEst=!!val('estado');
+    if(!(okNome&&okNasc&&okCpf&&okWpp&&okMail&&okEst)){showErr(3);return false;} return true;
+  }
+  if(step===4){
+    const total=Object.values(state.docs).reduce((a,b)=>a+b.length,0);
+    if(total===0){showErr(4);return false;} return true;
+  }
+  if(step===5){ if(!document.getElementById('lgpd').checked){showErr(5);return false;} return true; }
+  return true;
+}
+function val(id){return document.getElementById(id).value;}
+
+function next(){
+  if(!validate(state.step)) return;
+  // eliminatória
+  if(state.step===0 && state.advogado==='Sim'){ showPane('reject'); document.getElementById('progressWrap').style.display='none'; return; }
+  if(state.step===4) buildReview();
+  state.step++;
+  updateProgress();
+  showPane(state.step);
+}
+function prev(){
+  if(state.step===0) return;
+  state.step--;
+  updateProgress();
+  showPane(state.step);
+}
+
+function buildReview(){
+  const r=document.getElementById('review');
+  const totalDocs=Object.values(state.docs).reduce((a,b)=>a+b.length,0);
+  const rows=[
+    ['Situações',state.situacoes.join(', ')],
+    ['Contribui ao INSS',val('contribui')],
+    ['Tempo de contribuição',val('tempo')],
+    ['Trabalho insalubre/perigoso',val('especial')],
+    ['Nome',val('nome')],
+    ['CPF',val('cpf')],
+    ['WhatsApp',val('whatsapp')],
+    ['Estado',val('estado')],
+    ['Documentos enviados',totalDocs+' arquivo(s)']
+  ];
+  r.innerHTML=rows.map(x=>'<div class="li"><span>'+x[0]+'</span><b>'+(x[1]||'—')+'</b></div>').join('');
+}
+
+/* envio */
+function enviar(){
+  if(!validate(5)) return;
+  const btn=document.getElementById('submitBtn');
+  btn.disabled=true;
+  showPane('loader');
+  document.getElementById('progressWrap').style.display='none';
+
+  const documentos=[];
+  Object.values(state.docs).forEach(arr=>arr.forEach(d=>documentos.push(d)));
+
+  const payload={
+    advogado: state.advogado,
+    situacoes: state.situacoes,
+    contribui: val('contribui'),
+    tempo: val('tempo'),
+    especial: val('especial'),
+    nome: val('nome'),
+    nascimento: val('nascimento'),
+    cpf: val('cpf'),
+    whatsapp: val('whatsapp'),
+    email: val('email'),
+    estado: val('estado'),
+    documentos: documentos
+  };
+
+  // monta link do WhatsApp do botão final
+  document.getElementById('waBtn').href='https://wa.me/'+CONFIG.WHATSAPP+'?text='+encodeURIComponent(CONFIG.WA_MSG);
+
+  if(CONFIG.SCRIPT_URL.indexOf('COLE_AQUI')>-1){
+    // modo demonstração (sem backend configurado)
+    setTimeout(()=>showPane('ok'),1800);
+    return;
+  }
+
+  fetch(CONFIG.SCRIPT_URL,{
+    method:'POST',
+    body: JSON.stringify(payload) // text/plain => sem preflight CORS
+  })
+  .then(r=>r.json().catch(()=>({ok:true})))
+  .then(()=>showPane('ok'))
+  .catch(()=>{
+    // mesmo se a leitura da resposta falhar, os dados normalmente chegam.
+    showPane('ok');
+  });
+}
+
+updateProgress();
+</script>
+</body>
+</html>
