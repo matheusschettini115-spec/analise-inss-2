@@ -442,7 +442,7 @@ const CONFIG = {
   // URL do Apps Script (termina em /exec):
   SCRIPT_URL: "https://script.google.com/macros/s/AKfycbzs0-aAKg3zU2xwHHLZ2C2dbZmgsCueFj0qz-f8klGGLeLwzquB-2RE_UArSgLqi6quAA/exec",
   // WhatsApp do escritório (DDI 55 + DDD 77 + número):
-  WHATSAPP: "5508000006312",
+  WHATSAPP: "558000006312",
   // Mensagem que abre no WhatsApp:
   WA_MSG: "Olá! Acabei de fazer a análise previdenciária no site e quero falar com um especialista."
 };
@@ -685,6 +685,13 @@ function enviar(){
     estado: val('estado'),
     documentos: documentos
   };
+
+  // Classificação quente/morno/frio: manda uma CÓPIA para o script de classificação.
+  // Não interfere no envio abaixo. Sem CPF nem data de nascimento.
+  try{
+    fetch("https://script.google.com/macros/s/AKfycbykkXc2EGugLnRPRVqC-gClTKSZCPXfSVxB9iaybv5g2GH6h9p-5wjvRTLhZfmoQVsJ/exec",{method:'POST',mode:'no-cors',keepalive:true,
+      body:JSON.stringify(Object.assign({},payload,{lp:'analise',cpf:'',nascimento:''}))}).catch(function(){});
+  }catch(e){}
 
   // monta link do WhatsApp do botão final
   document.getElementById('waBtn').href='https://wa.me/'+CONFIG.WHATSAPP+'?text='+encodeURIComponent(CONFIG.WA_MSG);
